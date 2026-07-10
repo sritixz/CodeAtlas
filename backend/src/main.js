@@ -17,13 +17,13 @@ app.use(PORT,()=>{
 
 })
 
-mongoose.connect((process.env.MONGO_URI)
-.then(()=>{
-    console.log(`MongoDB connected to PORT ${PORT}`)
+// mongoose.connect((process.env.MONGO_URI)
+// .then(()=>{
+//     console.log(`MongoDB connected to PORT ${PORT}`)
 
-    })
-.catch((err)=>{
-    console.log(`MongoDB unableto connect to PORT ${PORT}`)
+//     })
+// .catch((err)=>{
+//     console.log(`MongoDB unableto connect to PORT ${PORT}`)
 
-    })    
-)
+//     })    
+// )
