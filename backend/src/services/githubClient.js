@@ -1,4 +1,4 @@
 import axios from axios;
-import {settings} from 
+import {settings} from '../config.js'
 
 
