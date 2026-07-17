@@ -54,3 +54,21 @@ export function githubHeaders() {
     }
     return headers
 }
+
+// This function fetches the name of a GitHub repository's main branch (like main or master) and handles errors safely.
+// Here is what happens in short:
+// Builds the API endpoint: Combines the owner and repository names into a clean URL (e.g., [api.github.com/repos/owner/repo](https://api.github.com/repos/owner/repo)).
+// Sends the request: Uses axios.get to ask GitHub for the repository's data, attaching your HTTP headers and token for authentication.
+// Extracts the answer: If successful, it grabs and returns just the default_branch field from GitHub's response.
+// Handles failures cleanly: If it fails, it checks the HTTP status code:
+// 404: Tells you the repository does not exist or is private.
+// 403: Tells you that you have made too many requests and need to add an API token to bypass the rate limit.
+
+export async function fetchDefaultBranch(owner, repo) {
+    const url = `${GITHUB_BASE_URL}/repos/${owner}/${repo}`
+    try {
+
+    }
+  
+
+}
