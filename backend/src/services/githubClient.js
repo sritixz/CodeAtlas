@@ -67,8 +67,13 @@ export function githubHeaders() {
 export async function fetchDefaultBranch(owner, repo) {
     const url = `${GITHUB_BASE_URL}/repos/${owner}/${repo}`
     try {
+     const resp= await axios.get(url,{headers:githubHeaders()})
+     return resp.data.default_branch;
+}
+  catch(err){
+    if(err.response?.status===404)
 
-    }
-  
+
+  }
 
 }
