@@ -55,6 +55,7 @@ export function githubHeaders() {
     return headers
 }
 
+// fetchDefaultBranch(owner, repo)
 // This function fetches the name of a GitHub repository's main branch (like main or master) and handles errors safely.
 // Here is what happens in short:
 // Builds the API endpoint: Combines the owner and repository names into a clean URL (e.g., [api.github.com/repos/owner/repo](https://api.github.com/repos/owner/repo)).
@@ -81,8 +82,20 @@ export async function fetchDefaultBranch(owner, repo) {
     rateLimited.statusCode=404;
     throw rateLimited;
     }
-      
-
-  }
-
+    throw err;
+ }
 }
+// fetchDefaultBranch(owner, repo)
+// This function fetches the complete folder and file structure (the "file tree") of a specific GitHub repository branch.
+// Here is what happens in short:
+// Builds the URL: Targets GitHub's specific "Git Trees" API endpoint for the given owner, repository, and branch.
+// Requests the structure recursively: Sends a GET request with the parameter recursive: "1". This tells GitHub to return all files inside all folders at once, rather than just the top-level files. It attaches your headers and token for authentication.
+// Checks for size limits: If the repository is massive, GitHub might cut off the results. The code checks resp.data.truncated and prints a warning in the console if the data was cut short.
+// Returns the files: If successful, it returns the array of files and folders (resp.data.tree).
+// Handles errors: If the branch or repository doesn't exist, it catches the 404 status code and throws a clean error message.
+
+/**
+ * Fetches the full recursive file tree in ONE API call using ?recursive=1.
+ * Returns raw list of { path, mode, type, sha, size, url }.
+ */
+
