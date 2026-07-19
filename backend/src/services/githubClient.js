@@ -71,8 +71,17 @@ export async function fetchDefaultBranch(owner, repo) {
      return resp.data.default_branch;
 }
   catch(err){
-    if(err.response?.status===404)
-
+    if(err.response?.status===404){
+    const notFound = new Error(`Repo ${owner}/${repo} not found or {private}`)
+    notFound.statusCode=404;
+    throw notFound;
+    }
+    if(err.response?.status===403){
+    const rateLimited = new Error(`Github API rate limit exceeded. Add a Github Token.`)
+    rateLimited.statusCode=404;
+    throw rateLimited;
+    }
+      
 
   }
 
