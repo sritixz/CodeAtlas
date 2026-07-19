@@ -99,3 +99,12 @@ export async function fetchDefaultBranch(owner, repo) {
  * Returns raw list of { path, mode, type, sha, size, url }.
  */
 
+export async function fetchFileTree(owner,repo,branch){
+    const url = `${GITHUB_BASE_URL}/repos/${owner}/${repo}/git/trees/${branch}`
+
+    try{
+     const resp = await axos.get(url,{ headers: githubHeaders(),params :{recursive:"1"}})
+    }catch(err){
+
+    }
+}
