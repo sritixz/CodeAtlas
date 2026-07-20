@@ -126,3 +126,37 @@ if(err.response?.status==404){
     throw err;
     }
 }
+
+
+// fetchFileTree(owner,repo,branch)
+// This function downloads the raw text content of a single specific file directly from a GitHub repository using raw.githubusercontent.com.
+// Here is what it does in short:
+// Builds the Direct File URL: Constructs a direct download link targeting the specific file path on a given branch (e.g., [raw.githubusercontent.com/facebook/react/main/package.json](https://raw.githubusercontent.com/facebook/react/main/package.json)).
+// Requests Plain Text: Sends a standard GET request, using responseType: "text" so Axios returns the raw file contents (code, plain text, JSON, etc.) directly as a string instead of trying to parse it.
+// Fails Safely (Silent Error Handling): If the file doesn't exist—for example, if it was deleted or renamed after you fetched the file tree—it catches the error and silently returns an empty string ("") rather than crashing your application.
+
+
+
+
+
+
+
+
+
+
+
+
+
+//   [User Input URL]
+//          │
+//          ▼
+//  1. parseGithubUrl()         ──► Extracts 'owner' and 'repo'
+//          │
+//          ▼
+//  2. getDefaultBranch()       ──► Finds the active branch ('main' or 'master')
+//          │
+//          ▼
+//  3. fetchFileTree()          ──► Scans full directory structure (recursive: "1")
+//          │
+//          ▼
+//  4. fetchRawFileContent()    ──► Reads key files (package.json, src/index.js, etc.)
