@@ -98,13 +98,31 @@ export async function fetchDefaultBranch(owner, repo) {
  * Fetches the full recursive file tree in ONE API call using ?recursive=1.
  * Returns raw list of { path, mode, type, sha, size, url }.
  */
+// The params block is how you pass Query Parameters—extra search filters or settings appended to the end of a URL. In a browser URL, these are the variables you see after a question mark (like ?recursive=1).
 
+// Here is exactly what that code is doing:
+// 1. The recursive: "1" setting
+// By default, if you ask GitHub for a repository's file tree, it only gives you the top level—the files sitting right in the main folder. It will show you a subfolder exists, but it won't show you what is inside that subfolder.
+// Setting recursive: "1" (which means true to GitHub's API) tells the server: "Dig all the way down. Open every single folder and subfolder, and give me a flat list of every file in the entire repository in one single go."
+// 2. Why use params: { ... } in the code?
+// Instead of manually gluing strings together to build a messy URL like this:
+// [https://api.github.com/.../trees/main?recursive=1](https://api.github.com/.../trees/main?recursive=1)
+// Without recursive: "1": You only get the top-level files. You'd have to make dozens of separate API calls to open every subfolder manually.
+// With recursive: "1": You get the entire file layout of the whole repository in a single network request.
 export async function fetchFileTree(owner,repo,branch){
     const url = `${GITHUB_BASE_URL}/repos/${owner}/${repo}/git/trees/${branch}`
 
     try{
      const resp = await axos.get(url,{ headers: githubHeaders(),params :{recursive:"1"}})
+     if(resp.data.truncated){
+        console.log(`Warning ${owner}/${repo} was truncated by GITHUB API`)
+     }
     }catch(err){
-
+if(err.response?.status==404){
+    const newError = new Error("Branch or Repo tree not found")
+    newError.statusCode=404;
+    throw newError
+    }
+    throw err;
     }
 }
