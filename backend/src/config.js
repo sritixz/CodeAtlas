@@ -1,4 +1,6 @@
-
+// Central place for all settings/env vars. Everything else imports FROM here -
+// nothing else should call process.env directly. Rename an env var, change it
+// in exactly one place.
 
 
 import "dotenv/config"
