@@ -3,11 +3,10 @@
 // truth for shapes, same as schemas.py was in the FastAPI version.
 
 
-import {z} from zod
+import { z } from "zod";
 
-export const IngestRequestSchema = z.object({
-
-    repo_url:z.string().refine((val)=>val.includes('github.com'),{
-        message:"URL must be a Github repository URL"
-    });
+export const GenerateRequestSchema = z.object({
+  repo_url: z.string().refine((val) => val.includes("github.com"), {
+    message: "URL must be a github.com repository URL",
+  }),
 });
