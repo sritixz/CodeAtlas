@@ -1,13 +1,231 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8" />
+<title>Smart README Generator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: false, theme: "neutral" });
+  window.__mermaid = mermaid;
+</script>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+  <div class="max-w-4xl mx-auto px-6 py-12">
+
+    <!-- Header -->
+    <header class="mb-10 text-center">
+      <h1 class="text-3xl font-bold tracking-tight">Smart README Generator</h1>
+      <p class="text-slate-500 mt-2">Paste a public GitHub repo URL. Every claim in the README is verified against the actual source before it's written.</p>
+    </header>
+
+    <!-- Input -->
+    <div class="flex gap-3 mb-4">
+      <input id="repoUrlInput" type="text" placeholder="https://github.com/owner/repo"
+             class="flex-1 border border-slate-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      <button id="generateBtn"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-3 rounded-lg transition">
+        Generate
+      </button>
+    </div>
+    <p id="errorMsg" class="text-red-600 text-sm mb-6 hidden"></p>
+
+    <!-- Loading state -->
+    <div id="loadingBox" class="hidden mb-10">
+      <div class="space-y-2">
+        <div id="stepText" class="text-slate-600 font-medium">Fetching repository...</div>
+        <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+          <div id="progressBar" class="bg-indigo-500 h-2 rounded-full transition-all duration-500" style="width: 10%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="resultsBox" class="hidden space-y-8">
+
+      <!-- Verification panel - the differentiator, shown front and center -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-lg">Verification</h2>
+          <span id="verificationBadge" class="text-sm font-medium px-3 py-1 rounded-full bg-green-100 text-green-700"></span>
+        </div>
+        <div id="claimsList" class="space-y-2 text-sm"></div>
+      </div>
+
+      <!-- Architecture diagram -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <h2 class="font-semibold text-lg mb-3">Architecture</h2>
+        <div id="mermaidContainer" class="overflow-x-auto"></div>
+      </div>
+
+      <!-- Tech stack -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <h2 class="font-semibold text-lg mb-3">Tech Stack</h2>
+        <div id="techStackGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- README -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-lg">Generated README</h2>
+          <button id="copyBtn" class="text-sm text-indigo-600 hover:underline">Copy Markdown</button>
+        </div>
+        <div id="readmeRendered" class="prose prose-slate max-w-none"></div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+  // ---- Config ----
+  const BACKEND_URL = "http://localhost:8000"; // change if your backend runs elsewhere
+
+  // ---- Element refs ----
+  const repoUrlInput = document.getElementById("repoUrlInput");
+  const generateBtn = document.getElementById("generateBtn");
+  const errorMsg = document.getElementById("errorMsg");
+  const loadingBox = document.getElementById("loadingBox");
+  const stepText = document.getElementById("stepText");
+  const progressBar = document.getElementById("progressBar");
+  const resultsBox = document.getElementById("resultsBox");
+  const verificationBadge = document.getElementById("verificationBadge");
+  const claimsList = document.getElementById("claimsList");
+  const mermaidContainer = document.getElementById("mermaidContainer");
+  const techStackGrid = document.getElementById("techStackGrid");
+  const readmeRendered = document.getElementById("readmeRendered");
+  const copyBtn = document.getElementById("copyBtn");
+
+  let currentMarkdown = "";
+
+  // Simulated step labels while the single backend call is in flight - the
+  // backend does these steps sequentially but returns only once at the end,
+  // so this just gives the user a sense of progress instead of a dead spinner.
+  const STEPS = [
+    { text: "Fetching repository structure...", pct: 15 },
+    { text: "Filtering relevant files...", pct: 25 },
+    { text: "Summarizing files...", pct: 45 },
+    { text: "Synthesizing repo map...", pct: 60 },
+    { text: "Researching features...", pct: 72 },
+    { text: "Verifying claims against source...", pct: 85 },
+    { text: "Writing README...", pct: 95 },
+  ];
+
+  function startFakeProgress() {
+    let i = 0;
+    stepText.textContent = STEPS[0].text;
+    progressBar.style.width = STEPS[0].pct + "%";
+    return setInterval(() => {
+      i = Math.min(i + 1, STEPS.length - 1);
+      stepText.textContent = STEPS[i].text;
+      progressBar.style.width = STEPS[i].pct + "%";
+    }, 1800);
+  }
+
+  async function generate() {
+    const repoUrl = repoUrlInput.value.trim();
+    errorMsg.classList.add("hidden");
+
+    if (!repoUrl.includes("github.com")) {
+      errorMsg.textContent = "Please enter a valid github.com repository URL.";
+      errorMsg.classList.remove("hidden");
+      return;
+    }
+
+    generateBtn.disabled = true;
+    generateBtn.textContent = "Generating...";
+    resultsBox.classList.add("hidden");
+    loadingBox.classList.remove("hidden");
+    const progressTimer = startFakeProgress();
+
+    try {
+      const resp = await fetch(`${BACKEND_URL}/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repo_url: repoUrl }),
+      });
+
+      const data = await resp.json();
+
+      if (!resp.ok) {
+        throw new Error(data.detail || "Something went wrong generating the README.");
+      }
+
+      progressBar.style.width = "100%";
+      stepText.textContent = "Done.";
+      renderResults(data);
+    } catch (err) {
+      errorMsg.textContent = err.message;
+      errorMsg.classList.remove("hidden");
+    } finally {
+      clearInterval(progressTimer);
+      loadingBox.classList.add("hidden");
+      generateBtn.disabled = false;
+      generateBtn.textContent = "Generate";
+    }
+  }
+
+  function renderResults(data) {
+    // --- Verification panel ---
+    const { verified_count, total_count, claims } = data.verification;
+    verificationBadge.textContent = `${verified_count}/${total_count} claims verified`;
+    verificationBadge.className = "text-sm font-medium px-3 py-1 rounded-full " +
+      (verified_count === total_count && total_count > 0
+        ? "bg-green-100 text-green-700"
+        : "bg-amber-100 text-amber-700");
+
+    claimsList.innerHTML = "";
+    claims.forEach((c) => {
+      const row = document.createElement("div");
+      row.className = "flex items-start gap-2 border-b border-slate-100 pb-2 last:border-0";
+      row.innerHTML = `
+        <span class="mt-0.5 shrink-0 ${c.verified ? "text-green-600" : "text-red-500"}">
+          ${c.verified ? "✓" : "✗"}
+        </span>
+        <div>
+          <div class="font-medium">${escapeHtml(c.feature)}</div>
+          <div class="text-slate-500">${escapeHtml(c.reason || "")}</div>
+        </div>`;
+      claimsList.appendChild(row);
+    });
+
+    // --- Mermaid diagram ---
+    mermaidContainer.innerHTML = `<pre class="mermaid">${data.mermaid_diagram}</pre>`;
+    window.__mermaid.run({ nodes: mermaidContainer.querySelectorAll(".mermaid") });
+
+    // --- Tech stack grid ---
+    techStackGrid.innerHTML = "";
+    (data.tech_stack || []).forEach((tech) => {
+      const chip = document.createElement("div");
+      chip.className = "bg-slate-100 rounded-lg px-3 py-2 text-sm font-medium text-center";
+      chip.textContent = tech;
+      techStackGrid.appendChild(chip);
+    });
+
+    // --- README ---
+    currentMarkdown = data.readme_markdown || "";
+    readmeRendered.innerHTML = marked.parse(currentMarkdown);
+
+    resultsBox.classList.remove("hidden");
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  copyBtn.addEventListener("click", () => {
+    navigator.clipboard.writeText(currentMarkdown);
+    copyBtn.textContent = "Copied!";
+    setTimeout(() => (copyBtn.textContent = "Copy Markdown"), 1500);
+  });
+
+  generateBtn.addEventListener("click", generate);
+  repoUrlInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") generate();
+  });
+</script>
+</body>
 </html>
